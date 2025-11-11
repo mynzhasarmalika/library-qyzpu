@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль | Онлайн Кітапхана</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-icon">📚</span>
+                Онлайн Кітапхана
+            </a>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="admin.html" class="nav-link admin-link" id="adminLink" style="display: none;">Админ-панель</a>
+                <a href="profile.html" class="nav-link active">Профиль</a>
+                <a href="#" class="nav-link" id="logoutBtn">Выйти</a>
+            </div>
+            <div class="nav-user" id="navUser">
+                <span>👤</span>
+                <span id="userName">Пользователь</span>
+            </div>
+            <button class="nav-toggle" id="navToggle">☰</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Мой профиль</h1>
+            <p>Управляйте своими книгами и настройками</p>
+        </header>
+
+        <div class="profile-content">
+            <!-- User Info -->
+            <div class="card profile-card">
+                <h2 class="section-title">Информация о пользователе</h2>
+                <div class="profile-info">
+                    <div class="profile-avatar">
+                        <span class="avatar-icon">👤</span>
+                    </div>
+                    <div class="profile-details">
+                        <h3 id="profileUsername">Пользователь</h3>
+                        <p id="profileEmail">email@example.com</p>
+                        <p class="profile-joined">Присоединился: <span id="profileJoined"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card stats-card">
+                <h2 class="section-title">Статистика активности</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="myCommentsCount">0</div>
+                        <div class="stat-label">Мои комментарии</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="myRatingsCount">0</div>
+                        <div class="stat-label">Мои оценки</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="booksReadCount">0</div>
+                        <div class="stat-label">Просмотрено книг</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 Онлайн Кітапхана. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="utils.js"></script>
+    <script src="books.js"></script>
+    <script src="navigation.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth()) return;
+
+        // Update user name and show admin link
+        if (auth.currentUser) {
+            document.getElementById('userName').textContent = auth.currentUser.username;
+            if (auth.isAdmin()) {
+                document.getElementById('adminLink').style.display = 'block';
+            }
+        }
+
+        // Load profile data
+        function loadProfile() {
+            const userData = auth.getCurrentUserData();
+            if (!userData) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Update user info
+            document.getElementById('userName').textContent = userData.username;
+            document.getElementById('profileUsername').textContent = userData.username;
+            document.getElementById('profileEmail').textContent = userData.email;
+            
+            if (userData.createdAt) {
+                const date = new Date(userData.createdAt);
+                document.getElementById('profileJoined').textContent = 
+                    date.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
+            }
+
+            // Count comments and ratings
+            let commentsCount = 0;
+            let ratingsCount = 0;
+            let booksReadCount = 0;
+            const allBooks = booksManager.getAllBooks();
+            
+            allBooks.forEach(book => {
+                if (book.comments) {
+                    book.comments.forEach(comment => {
+                        if (comment.authorId === userData.id) {
+                            commentsCount++;
+                        }
+                    });
+                }
+                if (book.ratings) {
+                    const userRating = book.ratings.find(r => r.userId === userData.id);
+                    if (userRating) {
+                        ratingsCount++;
+                        booksReadCount++;
+                    }
+                }
+            });
+
+            document.getElementById('myCommentsCount').textContent = commentsCount;
+            document.getElementById('myRatingsCount').textContent = ratingsCount;
+            document.getElementById('booksReadCount').textContent = booksReadCount;
+        }
+
+        // Initial load
+        loadProfile();
+    </script>
+</body>
+</html>
+

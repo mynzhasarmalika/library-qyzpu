@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали книги | Онлайн Кітапхана</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-icon">📚</span>
+                Онлайн Кітапхана
+            </a>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="admin.html" class="nav-link admin-link" id="adminLink" style="display: none;">Админ-панель</a>
+                <a href="profile.html" class="nav-link">Профиль</a>
+                <a href="#" class="nav-link" id="logoutBtn">Выйти</a>
+            </div>
+            <div class="nav-user" id="navUser">
+                <span>👤</span>
+                <span id="userName">Пользователь</span>
+            </div>
+            <button class="nav-toggle" id="navToggle">☰</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="bookDetailsContainer">
+            <!-- Book details will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 Онлайн Кітапхана. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="utils.js"></script>
+    <script src="books.js"></script>
+    <script src="navigation.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth()) return;
+
+        // Update user name and show admin link
+        if (auth.currentUser) {
+            document.getElementById('userName').textContent = auth.currentUser.username;
+            if (auth.isAdmin()) {
+                document.getElementById('adminLink').style.display = 'block';
+            }
+        }
+
+        // Get book ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const bookId = urlParams.get('id');
+
+        if (!bookId) {
+            window.location.href = 'index.html';
+            return;
+        }
+
+        // Load and render book details
+        function loadBookDetails() {
+            const book = booksManager.getBookById(bookId);
+            const container = document.getElementById('bookDetailsContainer');
+
+            if (!book) {
+                container.innerHTML = `
+                    <div class="card">
+                        <h2>Книга не найдена</h2>
+                        <p>Книга с указанным ID не существует.</p>
+                        <a href="index.html" class="btn btn-primary">Вернуться на главную</a>
+                    </div>
+                `;
+                return;
+            }
+
+            const userRating = booksManager.getUserRating(bookId);
+            const isAdmin = auth.isAdmin();
+
+            container.innerHTML = `
+                <div class="book-details-page">
+                    <a href="index.html" class="back-link">← Назад к каталогу</a>
+                    
+                    <div class="card book-details-card">
+                        <div class="book-details-header">
+                            <div>
+                                <h1 class="book-details-title">${Utils.escapeHtml(book.title)}</h1>
+                                <p class="book-details-author">Автор: ${Utils.escapeHtml(book.author)}</p>
+                                <div class="book-details-meta">
+                                    ${book.year ? `<span>📅 ${book.year} год</span>` : ''}
+                                    <span>📚 ${book.genre}</span>
+                                    ${book.pages ? `<span>📄 ${book.pages} стр.</span>` : ''}
+                                    ${book.isbn ? `<span>🔖 ISBN: ${book.isbn}</span>` : ''}
+                                </div>
+                            </div>
+                            ${isAdmin ? `
+                                <button class="btn btn-danger" onclick="deleteBook()">
+                                    🗑️ Удалить книгу
+                                </button>
+                            ` : ''}
+                        </div>
+
+                        <div class="book-details-description">
+                            <h3>Описание</h3>
+                            <p>${Utils.escapeHtml(book.description)}</p>
+                        </div>
+
+                        <div class="rating-section">
+                            <h3>Оцените книгу</h3>
+                            <div class="modal-rating">
+                                <div class="modal-stars" id="ratingStars">
+                                    ${Utils.renderStars(userRating || book.rating, true, 'rateBook')}
+                                </div>
+                                <span class="average-rating">
+                                    Средняя оценка: ${book.rating > 0 ? book.rating.toFixed(1) : 'Нет оценок'} 
+                                    (${book.ratings ? book.ratings.length : 0} оценок)
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="comments-section">
+                            <h3 class="comments-title">Комментарии (${book.comments ? book.comments.length : 0})</h3>
+                            <form class="add-comment-form" onsubmit="event.preventDefault(); addComment();">
+                                <textarea id="commentText" placeholder="Напишите ваш комментарий..." required></textarea>
+                                <button type="submit" class="btn btn-primary">Добавить комментарий</button>
+                            </form>
+                            <div class="comments-list" id="commentsList">
+                                ${renderComments(book.comments || [])}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render comments
+        function renderComments(comments) {
+            if (comments.length === 0) {
+                return '<p style="color: var(--text-secondary); text-align: center; padding: 2rem;">Пока нет комментариев. Будьте первым!</p>';
+            }
+
+            const currentUserId = auth.currentUser ? auth.currentUser.id : null;
+            const book = booksManager.getBookById(bookId);
+
+            return comments.map(comment => {
+                const canDelete = currentUserId === comment.authorId || (book && currentUserId === book.userId);
+                return `
+                    <div class="comment-item">
+                        <div class="comment-header">
+                            <span class="comment-author">${Utils.escapeHtml(comment.author)}</span>
+                            <span class="comment-date">${Utils.formatDate(comment.date)}</span>
+                        </div>
+                        <p class="comment-text">${Utils.escapeHtml(comment.text)}</p>
+                        ${canDelete ? `
+                            <div class="comment-actions">
+                                <button class="btn-delete-comment" onclick="deleteComment('${comment.id}')">
+                                    Удалить
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Rate book (global function for onclick)
+        window.rateBook = function(rating) {
+            const result = booksManager.addRating(bookId, rating);
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                loadBookDetails();
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        };
+
+        // Add comment (global function for onclick)
+        window.addComment = function() {
+            const commentText = document.getElementById('commentText').value;
+            const result = booksManager.addComment(bookId, commentText);
+            
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                document.getElementById('commentText').value = '';
+                loadBookDetails();
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        };
+
+        // Delete comment (global function for onclick)
+        window.deleteComment = function(commentId) {
+            if (!confirm('Вы уверены, что хотите удалить этот комментарий?')) {
+                return;
+            }
+
+            const result = booksManager.deleteComment(bookId, commentId);
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                loadBookDetails();
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        };
+
+        // Delete book (global function for onclick)
+        window.deleteBook = function() {
+            if (!confirm('Вы уверены, что хотите удалить эту книгу? Это действие нельзя отменить.')) {
+                return;
+            }
+
+            const result = booksManager.deleteBook(bookId);
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1000);
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        };
+
+        // Initial load
+        loadBookDetails();
+    </script>
+</body>
+</html>
+

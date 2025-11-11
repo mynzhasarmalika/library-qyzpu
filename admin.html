@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель | Онлайн Кітапхана</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-icon">📚</span>
+                Онлайн Кітапхана
+            </a>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="admin.html" class="nav-link active">Админ-панель</a>
+                <a href="profile.html" class="nav-link">Профиль</a>
+                <a href="#" class="nav-link" id="logoutBtn">Выйти</a>
+            </div>
+            <div class="nav-user" id="navUser">
+                <span>👤</span>
+                <span id="userName">Администратор</span>
+            </div>
+            <button class="nav-toggle" id="navToggle">☰</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Админ-панель</h1>
+            <p>Управление библиотекой</p>
+        </header>
+
+        <div class="admin-content">
+            <!-- Add Book Section -->
+            <div class="card admin-card">
+                <h2 class="section-title">Добавить новую книгу</h2>
+                <form id="addBookForm" class="book-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookTitle">Название книги *</label>
+                            <input type="text" id="bookTitle" required placeholder="Введите название книги" autofocus>
+                        </div>
+                        <div class="form-group">
+                            <label for="bookAuthor">Автор *</label>
+                            <input type="text" id="bookAuthor" required placeholder="Введите имя автора">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookYear">Год издания</label>
+                            <input type="number" id="bookYear" placeholder="Год" min="1000" max="2024">
+                        </div>
+                        <div class="form-group">
+                            <label for="bookGenre">Жанр</label>
+                            <select id="bookGenre">
+                                <option value="">Выберите жанр</option>
+                                <option value="Роман">Роман</option>
+                                <option value="Фантастика">Фантастика</option>
+                                <option value="Детектив">Детектив</option>
+                                <option value="Научная литература">Научная литература</option>
+                                <option value="Биография">Биография</option>
+                                <option value="История">История</option>
+                                <option value="Поэзия">Поэзия</option>
+                                <option value="Драма">Драма</option>
+                                <option value="Приключения">Приключения</option>
+                                <option value="Другое">Другое</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookIsbn">ISBN</label>
+                            <input type="text" id="bookIsbn" placeholder="ISBN номер">
+                        </div>
+                        <div class="form-group">
+                            <label for="bookPages">Количество страниц</label>
+                            <input type="number" id="bookPages" placeholder="Страниц" min="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookDescription">Описание</label>
+                        <textarea id="bookDescription" rows="5" placeholder="Краткое описание книги"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span>➕</span> Добавить книгу
+                    </button>
+                </form>
+            </div>
+
+            <!-- Books Management -->
+            <div class="card">
+                <div class="books-header">
+                    <h2 class="section-title">Управление книгами</h2>
+                    <span id="bookCount" class="book-count">0 книг</span>
+                </div>
+                <div id="booksContainer" class="books-grid">
+                    <!-- Books will be loaded here -->
+                </div>
+                <div id="emptyState" class="empty-state">
+                    <div class="empty-icon">📚</div>
+                    <h3>Библиотека пуста</h3>
+                    <p>Добавьте первую книгу в библиотеку</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 Онлайн Кітапхана. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="utils.js"></script>
+    <script src="books.js"></script>
+    <script src="navigation.js"></script>
+    <script>
+        // Check admin access
+        if (!auth.requireAdmin()) return;
+
+        // Update user name
+        if (auth.currentUser) {
+            document.getElementById('userName').textContent = auth.currentUser.username;
+        }
+
+        // Render books
+        function renderBooks() {
+            const container = document.getElementById('booksContainer');
+            const emptyState = document.getElementById('emptyState');
+            const books = booksManager.getAllBooks();
+
+            container.innerHTML = '';
+
+            if (books.length === 0) {
+                emptyState.classList.add('show');
+                document.getElementById('bookCount').textContent = '0 книг';
+                return;
+            }
+
+            emptyState.classList.remove('show');
+
+            books.forEach(book => {
+                const bookCard = createBookCard(book);
+                container.appendChild(bookCard);
+            });
+
+            document.getElementById('bookCount').textContent = 
+                `${books.length} ${Utils.getBookWord(books.length)}`;
+        }
+
+        // Create book card
+        function createBookCard(book) {
+            const card = document.createElement('div');
+            card.className = 'book-card';
+            card.innerHTML = `
+                <div class="book-header">
+                    <div>
+                        <h3 class="book-title">${Utils.escapeHtml(book.title)}</h3>
+                        <p class="book-author">${Utils.escapeHtml(book.author)}</p>
+                    </div>
+                </div>
+                <div class="book-meta">
+                    ${book.year ? `<span>📅 ${book.year}</span>` : ''}
+                    <span>📚 ${book.genre}</span>
+                    ${book.pages ? `<span>📄 ${book.pages} стр.</span>` : ''}
+                </div>
+                <p class="book-description">${Utils.escapeHtml(book.description)}</p>
+                <div class="book-rating">
+                    <div class="stars">
+                        ${Utils.renderStars(book.rating)}
+                    </div>
+                    <span class="rating-value">${book.rating > 0 ? book.rating.toFixed(1) : 'Нет оценок'}</span>
+                </div>
+                <div class="book-actions">
+                    <a href="book-details.html?id=${book.id}" class="btn btn-view">
+                        👁️ Просмотр
+                    </a>
+                    <button class="btn btn-danger" onclick="deleteBook('${book.id}')">
+                        🗑️ Удалить
+                    </button>
+                </div>
+            `;
+            return card;
+        }
+
+        // Delete book
+        window.deleteBook = function(bookId) {
+            if (!confirm('Вы уверены, что хотите удалить эту книгу?')) {
+                return;
+            }
+
+            const result = booksManager.deleteBook(bookId);
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                renderBooks();
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        };
+
+        // Handle add book form
+        document.getElementById('addBookForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            const year = document.getElementById('bookYear').value;
+            const genre = document.getElementById('bookGenre').value;
+            const description = document.getElementById('bookDescription').value.trim();
+            const isbn = document.getElementById('bookIsbn').value.trim();
+            const pages = document.getElementById('bookPages').value;
+
+            if (!title || !author) {
+                Utils.showNotification('Пожалуйста, заполните все обязательные поля', 'error');
+                return;
+            }
+
+            const result = booksManager.addBook({
+                title,
+                author,
+                year: year ? parseInt(year) : null,
+                genre,
+                description,
+                isbn: isbn || null,
+                pages: pages ? parseInt(pages) : null
+            });
+
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                document.getElementById('addBookForm').reset();
+                renderBooks();
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        });
+
+        // Initial render
+        renderBooks();
+    </script>
+</body>
+</html>
+

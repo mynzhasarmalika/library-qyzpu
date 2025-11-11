@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить книгу | Онлайн Кітапхана</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-icon">📚</span>
+                Онлайн Кітапхана
+            </a>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Главная</a>
+                <a href="add-book.html" class="nav-link active">Добавить книгу</a>
+                <a href="profile.html" class="nav-link">Профиль</a>
+                <a href="#" class="nav-link" id="logoutBtn">Выйти</a>
+            </div>
+            <div class="nav-user" id="navUser">
+                <span>👤</span>
+                <span id="userName">Пользователь</span>
+            </div>
+            <button class="nav-toggle" id="navToggle">☰</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Добавить новую книгу</h1>
+            <p>Поделитесь своей любимой книгой с сообществом</p>
+        </header>
+
+        <section class="add-book-section">
+            <div class="card">
+                <form id="addBookForm" class="book-form">
+                    <div class="form-group">
+                        <label for="bookTitle">Название книги *</label>
+                        <input type="text" id="bookTitle" required placeholder="Введите название книги" autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookAuthor">Автор *</label>
+                        <input type="text" id="bookAuthor" required placeholder="Введите имя автора">
+                    </div>
+                    <div class="form-group">
+                        <label for="bookYear">Год издания</label>
+                        <input type="number" id="bookYear" placeholder="Год (например, 2023)" min="1000" max="2024">
+                    </div>
+                    <div class="form-group">
+                        <label for="bookGenre">Жанр</label>
+                        <select id="bookGenre">
+                            <option value="">Выберите жанр</option>
+                            <option value="Роман">Роман</option>
+                            <option value="Фантастика">Фантастика</option>
+                            <option value="Детектив">Детектив</option>
+                            <option value="Научная литература">Научная литература</option>
+                            <option value="Биография">Биография</option>
+                            <option value="История">История</option>
+                            <option value="Поэзия">Поэзия</option>
+                            <option value="Другое">Другое</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookDescription">Описание</label>
+                        <textarea id="bookDescription" rows="5" placeholder="Краткое описание книги"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <span>➕</span> Добавить книгу
+                        </button>
+                        <a href="index.html" class="btn btn-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 Онлайн Кітапхана. Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="utils.js"></script>
+    <script src="books.js"></script>
+    <script src="navigation.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth()) return;
+
+        // Update user name
+        if (auth.currentUser) {
+            document.getElementById('userName').textContent = auth.currentUser.username;
+        }
+
+        // Handle add book form
+        document.getElementById('addBookForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            const year = document.getElementById('bookYear').value;
+            const genre = document.getElementById('bookGenre').value;
+            const description = document.getElementById('bookDescription').value.trim();
+
+            if (!title || !author) {
+                Utils.showNotification('Пожалуйста, заполните все обязательные поля', 'error');
+                return;
+            }
+
+            const result = booksManager.addBook({
+                title,
+                author,
+                year: year ? parseInt(year) : null,
+                genre,
+                description
+            });
+
+            if (result.success) {
+                Utils.showNotification(result.message, 'success');
+                document.getElementById('addBookForm').reset();
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            } else {
+                Utils.showNotification(result.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>
+
